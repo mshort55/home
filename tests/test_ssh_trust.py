@@ -58,6 +58,7 @@ def host(seed=0, **extra):
     return {"ansible_host": "192.0.2.10", "ssh_host_public_key": public_key(seed), **extra}
 
 
+@pytest.mark.ansible_integration
 def test_empty_cache_and_fresh_controller_recover_in_check_mode(controller):
     directory, home, run = controller
     result = run({"node": host()})
@@ -79,6 +80,7 @@ def test_empty_cache_and_fresh_controller_recover_in_check_mode(controller):
     assert cache.read_text() == installed.read_text() == expected
 
 
+@pytest.mark.ansible_integration
 def test_aliases_ports_multiple_hosts_and_unrelated_trust_are_preserved(controller):
     directory, home, run = controller
     installed = home / ".ssh/known_hosts"
@@ -101,6 +103,7 @@ def test_aliases_ports_multiple_hosts_and_unrelated_trust_are_preserved(controll
 
 
 @pytest.mark.parametrize("key", ["ssh-ed25519 AAAA", public_key() + "\ninjected", "@cert-authority " + public_key()])
+@pytest.mark.ansible_integration
 def test_invalid_keys_are_refused_before_writing_trust(controller, key):
     directory, home, run = controller
     result = run({"node": host(ssh_host_public_key=key)})
@@ -109,6 +112,7 @@ def test_invalid_keys_are_refused_before_writing_trust(controller, key):
     assert not (home / ".ssh").exists()
 
 
+@pytest.mark.ansible_integration
 def test_unenrolled_hosts_keep_their_existing_workflow(controller):
     directory, home, run = controller
     result = run({"node": {"ansible_host": "192.0.2.10"}})
@@ -117,6 +121,7 @@ def test_unenrolled_hosts_keep_their_existing_workflow(controller):
     assert not (home / ".ssh").exists()
 
 
+@pytest.mark.ansible_integration
 def test_preparation_does_not_require_vault_device_credentials(controller):
     directory, home, run = controller
     result = run(

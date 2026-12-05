@@ -28,6 +28,7 @@ testpaths = ["tests"]
 addopts = "--strict-markers --strict-config -ra"
 xfail_strict = true
 filterwarnings = ["error"]
+markers = ["ansible_integration: local Ansible execution, run by full validation rather than the commit hook"]
 
 [tool.coverage.run]
 branch = true

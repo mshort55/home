@@ -72,11 +72,18 @@ def validation_environment(directory: Path) -> dict[str, str]:
     return env
 
 
-def ansible_checks(env: dict[str, str], directory: Path) -> None:
+def ansible_checks(env: dict[str, str], directory: Path, targets: list[Path] | None = None) -> None:
     # Lint every task file, including dynamic actions. Additionally import all
     # task files in their own role context so end_role and relative includes stay
     # valid while Ansible resolves their real modules without executing anything.
-    command([binary("ansible-lint"), "--offline", "playbooks", "roles"], env)
+    if targets == []:
+        print("No affected Ansible sources", flush=True)
+        return
+    command([binary("ansible-lint"), "--offline", *map(str, targets or [Path("playbooks"), Path("roles")])], env)
+    tasks = sorted((ROOT / "roles").glob("*/tasks/*.yml"))
+    if targets is not None:
+        roles = {path.name for path in targets if path.parts[0] == "roles"}
+        tasks = [path for path in tasks if path.parents[1].name in roles]
     harness = [
         {
             "name": "Validate every role task without execution",
@@ -91,14 +98,15 @@ def ansible_checks(env: dict[str, str], directory: Path) -> None:
                         "rolespec_validate": False,
                     },
                 }
-                for path in sorted((ROOT / "roles").glob("*/tasks/*.yml"))
+                for path in tasks
             ],
         }
     ]
     play = directory / "all-role-tasks.yml"
     play.write_text(yaml.safe_dump(harness, sort_keys=False))
-    command([binary("ansible-playbook"), "--syntax-check", str(play)], env)
-    print(f"Validated {len(list((ROOT / 'playbooks').glob('*.yml')))} entry points and all role task files", flush=True)
+    if tasks:
+        command([binary("ansible-playbook"), "--syntax-check", str(play)], env)
+    print(f"Validated Ansible lint targets and {len(tasks)} role task files", flush=True)
 
 
 def secret_checks(files: list[Path], env: dict[str, str], directory: Path) -> None:
@@ -148,7 +156,17 @@ def main() -> int:
     parser.add_argument(
         "--audit", action="store_true", help="Also audit locked dependencies online and all Git history"
     )
+    parser.add_argument(
+        "--commit",
+        action="store_true",
+        help="Run fast tests without coverage and select Ansible checks from staged and supplied paths",
+    )
+    parser.add_argument("paths", nargs="*", help="Additional changed paths for --commit (supplied by pre-commit)")
     args = parser.parse_args()
+    if args.commit and (args.checks or args.audit):
+        parser.error("--commit cannot be combined with --checks or --audit")
+    if args.paths and not args.commit:
+        parser.error("paths require --commit")
     selected = args.checks or CHECKS
     errors = check_repository()
     if errors:
@@ -168,7 +186,13 @@ def main() -> int:
                 paths = [str(path) for path in files if path.suffix in {".yml", ".yaml"}]
                 command([binary("yamllint"), "-s", ".ansible-lint", *paths], env)
             elif check == "ansible":
-                ansible_checks(env, directory)
+                if args.commit:
+                    from commit_checks import ansible_targets, staged_paths
+
+                    targets = ansible_targets(ROOT, staged_paths(ROOT) | {Path(path) for path in args.paths})
+                    ansible_checks(env, directory, targets)
+                else:
+                    ansible_checks(env, directory)
             elif check == "shell":
                 command(["sh", "-n", "scripts/opnsense-install.sh"], env)
                 command(["bash", "-n", "tools/install-php.sh"], env)
@@ -197,6 +221,9 @@ def main() -> int:
             elif check == "secrets":
                 secret_checks(files, env, directory)
             elif check == "tests":
+                if args.commit:
+                    command([sys.executable, "-m", "pytest", "-m", "not ansible_integration", "--no-cov"], env)
+                    continue
                 report = directory / "coverage.json"
                 command(
                     [
