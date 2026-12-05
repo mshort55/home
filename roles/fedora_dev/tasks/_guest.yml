@@ -1,4 +1,6 @@
 ---
+# Use the confined guest agent for liveness, then pinned SSH for readiness.
+# Running arbitrary commands through the agent would require broader permissions.
 - name: Wait for the confined hypervisor guest agent to respond
   ansible.builtin.command:
     argv: [qm, guest, cmd, '200', ping]

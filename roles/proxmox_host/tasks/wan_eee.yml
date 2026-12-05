@@ -1,4 +1,6 @@
 ---
+# EEE control is a diagnostic option for WAN link instability. Its read-back
+# proves the setting only; assess link events and gateway uptime separately.
 - name: Require a single declared firewall WAN
   ansible.builtin.assert:
     that:

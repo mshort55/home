@@ -1,6 +1,7 @@
 ---
 # These are controller artifacts required even by remote read-only checks.
-# Serialize shared-file updates across hosts in the same play.
+# Serialize shared-file updates across hosts in the same play. Independent
+# playbook processes must run sequentially; throttle is not a cross-process lock.
 - name: Prepare local SSH trust before any remote connection
   delegate_to: localhost
   become: false

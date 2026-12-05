@@ -1,4 +1,6 @@
 ---
+# The named API output intentionally remains host-scoped for collaborating roles;
+# private_role_vars isolates parameters/defaults, not this shared credential output.
 - name: Inspect controller API credentials and certificate trust
   ansible.builtin.stat:
     path: "{{ inventory_dir }}/.cache/community-api/{{ community_api_host }}/{{ item }}"

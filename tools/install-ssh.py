@@ -56,6 +56,8 @@ def enable_config_file(source: Path) -> None:
     # Upstream 1.4.0 ignores the config_file keyword that Ansible documents.
     # Add only that missing binding; keep every compatibility setting in the
     # repository file selected for this device, rather than global SSH defaults.
+    # Retire this patch only after testing upstream policy-file support and host-key
+    # refusal as well as compatibility with the enrolled switch.
     changes = {
         "src/pylibsshext/includes/libssh.pxd": (
             "    int ssh_connect(ssh_session session)\n",

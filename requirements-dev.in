@@ -1,3 +1,5 @@
+# Regenerate requirements.txt before this lock, which consumes its runtime pins.
+# Keep hashes on all three locks, including tools/requirements-ssh-build.txt.
 # Validation tools are separate from the infrastructure runtime. Runtime pins
 # constrain the resolver so ansible-lint cannot silently upgrade ansible-core.
 -r requirements.txt

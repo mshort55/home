@@ -34,7 +34,7 @@ def binary(name: str) -> str:
     installed = shutil.which(name)
     if installed:
         return installed
-    raise ValueError(f"Missing {name}; follow docs/validation.md setup instructions")
+    raise ValueError(f"Missing {name}; run python3 tools/setup.py")
 
 
 def validation_environment(directory: Path) -> dict[str, str]:

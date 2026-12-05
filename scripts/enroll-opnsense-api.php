@@ -54,6 +54,10 @@ try {
             ensure($stored !== null && hash_equals($stored['secret'], crypt($credentials['api_secret'], $stored['secret'])), 'Saved API key conflicts');
         }
     }
+    // The 26.7 workaround persists across upgrades; remove its saved tunable only
+    // after verifying the upgraded web GUI no longer needs it. Keep TLS validation.
+    // https://github.com/opnsense/core/issues/10573
+    // https://docs.opnsense.org/releases/CE_26.7.html
     // Later releases disable KTLS in the web GUI itself; leave those untouched.
     $version = trim((string)shell_exec('/usr/local/sbin/opnsense-version'));
     $ktlsAffected = preg_match('/^OPNsense 26\.7 \(/', $version) === 1;
@@ -97,6 +101,7 @@ try {
             fwrite($handle, json_encode($credentials, JSON_THROW_ON_ERROR));
             fclose($handle);
         }
+        // Re-enrollment preserves certificate identity; renewal is a separate operation.
         if (!file_exists($directory . '/server.pem')) {
             $fqdn = (string)$xml->system->hostname . '.' . (string)$xml->system->domain;
             ensure(preg_match('/^[A-Za-z0-9.-]+$/', $fqdn) === 1, 'Invalid certificate hostname');

@@ -136,6 +136,10 @@
         method: POST
         body_format: json
         body:
+          # NoReboot can defer an iDRAC8 SCP import until a host reboot.
+          # The import itself may power on the host, so read power again before Reset.
+          # Dell SCP guide, sections 4.1 and 4.2.3:
+          # https://dl.dell.com/manuals/all-products/esuprt_solutions_int/esuprt_solutions_int_solutions_resources/servers-solution-resources_setup-guide3_en-us.pdf
           ShareParameters:
             Target: IDRAC
           ImportBuffer: "{{ boot_profile }}"

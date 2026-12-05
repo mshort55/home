@@ -21,7 +21,7 @@ EVIDENCE = ROOT / ".cache" / "verification"
 FEATURES = {
     "repository-gate": ["--checks", "shell"],
     "python-checks": ["--checks", "python"],
-    "quick-validation": ["--quick"],
+    "quick-validation": ["--checks", "python", "yaml", "shell", "php", "containers", "secrets", "dependencies"],
     "secrets-scan": ["--checks", "secrets"],
     "full-offline": [],
 }
@@ -39,7 +39,7 @@ def doctor() -> int:
     python = ROOT / environment_name() / "bin" / "python"
     version = ""
     if not python.is_file():
-        problems.append(f"missing {python}; follow docs/validation.md")
+        problems.append(f"missing {python}; run python3 tools/setup.py")
     else:
         probed = subprocess.run(
             [str(python), "-c", "import sys; print(sys.version.split()[0])"],

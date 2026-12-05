@@ -160,6 +160,7 @@
     vars:
       existing_l2: "{{ ansible_facts['network_resources'].l2_interfaces | selectattr('name', 'equalto', item.name) | first\
         \ }}"
+      # IOS omits default VLAN 1; assigning it again causes needless changes.
       needs_vlan_assignment: "{{ item.access_vlan != 1 or existing_l2.get('access', {}).get('vlan', 1) != 1 }}"
     loop: "{{ selected_ports }}"
     loop_control:
@@ -186,6 +187,8 @@
   - name: Apply exact static trunk VLANs and disable negotiation
     cisco.ios.ios_l2_interfaces:
       config: "{{ port_trunks }}"
+      # A merge unions allowed VLANs; replacement removes obsolete membership.
+      # port_trunks retains existing fields outside this workflow's ownership.
       state: replaced
     register: port_trunk_result
     when: port_trunks | length > 0

@@ -7,6 +7,8 @@ import json
 import sys
 from typing import Any
 
+# Traffic between peers on the MGMT VLAN bypasses OPNsense routing.
+# Enforce isolation in the guest even when the gateway policy is configured.
 TABLE = "home_unifi"
 NON_PUBLIC = [
     "0.0.0.0/8",

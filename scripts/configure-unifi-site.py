@@ -263,6 +263,7 @@ def desired_wifi(inputs: dict[str, str], network_id: str) -> dict[str, Any]:
         "broadcastingFrequenciesGHz": [2.4, 5],
         "broadcastingDeviceFilter": None,
         "hideName": False,
+        # Household printers and casting require communication between clients.
         "clientIsolationEnabled": False,
         "multicastToUnicastConversionEnabled": False,
         "uapsdEnabled": False,

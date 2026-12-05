@@ -176,6 +176,8 @@
     when: not fedora_current.has_disk
   - name: Recheck ownership immediately before the first disk import
     ansible.builtin.include_tasks: _read.yml
+  # Absolute-path image imports require root; broadening API-token privileges
+  # would not replace this constrained host-side import.
   - name: Import and attach the verified image only to the stopped diskless owned VM
     ansible.builtin.command:
       argv:

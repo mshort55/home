@@ -155,9 +155,10 @@ def role_actions(root: Path = ROOT) -> dict[str, list[str]]:
     return result
 
 
-def documentation_tables(root: Path = ROOT) -> dict[tuple[str, str], str]:
+def check_role_contracts(root: Path = ROOT) -> None:
+    # Role-scoped selectors keep a generic workflow's extra variables from
+    # changing the action selected by a collaborating role.
     actions = role_actions(root)
-    entries = ["| Entry point | Inventory group | Role | Action |", "|---|---|---|---|"]
     for path in sorted((root / "playbooks").glob("*.yml")):
         for play in load_yaml(path):
             for item in play["roles"]:
@@ -165,39 +166,6 @@ def documentation_tables(root: Path = ROOT) -> dict[tuple[str, str], str]:
                 action = None if isinstance(item, str) else item.get(f"{role}_options", {}).get("task_action")
                 if role not in actions or (action is not None and action not in actions[role]):
                     raise ValueError(f"{path.name}: unknown role or action")
-                selected = f"`{action}`" if action else "Required explicit `task_action`"
-                entries.append(
-                    f"| [{path.name}](../../playbooks/{path.name}) | `{play['hosts']}` | "
-                    f"[{role}](../../roles/{role}/tasks/main.yml) | {selected} |"
-                )
-    contracts = ["| Role | Public actions | Optional defaults | Argument contracts |", "|---|---|---|---|"]
-    choices = ["| Parameter dictionary | Allowed `task_action` values |", "|---|---|"]
-    for role, public in actions.items():
-        names = ", ".join(f"`{name}`" for name in public)
-        contracts.append(
-            f"| [{role}](../roles/{role}/tasks/main.yml) | {names} | "
-            f"[defaults](../roles/{role}/defaults/main.yml) | [schema](../roles/{role}/meta/argument_specs.yml) |"
-        )
-        choices.append(f"| `{role}_options` | {names} |")
-    return {
-        ("docs/roles.md", "Roles and contracts"): "\n".join(contracts),
-        ("docs/playbooks/entry-points.md", "Entry-point mapping"): "\n".join(entries),
-        ("docs/playbooks/entry-points.md", "Role action choices"): "\n".join(choices),
-    }
-
-
-def table_region(text: str, heading: str) -> tuple[int, int]:
-    start = text.index("\n|", text.index(f"## {heading}\n")) + 1
-    end = text.index("\n\n", start)
-    return start, end
-
-
-def refresh_documentation(root: Path = ROOT) -> None:
-    for (name, heading), table in documentation_tables(root).items():
-        path = root / name
-        text = path.read_text()
-        start, end = table_region(text, heading)
-        path.write_text(text[:start] + table + text[end:])
 
 
 def ssh_policy_errors(root: Path = ROOT) -> list[str]:
@@ -278,11 +246,7 @@ def check_repository(root: Path = ROOT) -> list[str]:
         except (ValueError, SyntaxError, yaml.YAMLError) as error:
             errors.append(f"invalid source {relative}: {error}")
     try:
-        for (name, heading), expected in documentation_tables(root).items():
-            text = (root / name).read_text()
-            start, end = table_region(text, heading)
-            if set(text[start:end].splitlines()) != set(expected.splitlines()):
-                errors.append(f"outdated documentation table: {name}: {heading}; run tools/update-validation-docs.py")
+        check_role_contracts(root)
     except (KeyError, ValueError, FileNotFoundError) as error:
         errors.append(f"role/entry-point contract: {error}")
     ignored = [

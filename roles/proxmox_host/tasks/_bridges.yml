@@ -1,4 +1,6 @@
 ---
+# An owned snippet preserves the installer management file. The node-wide API
+# writer would move definitions into that main file and change its ownership.
 - name: Add Proxmox guest bridges while preserving installed management networking
   block:
   - name: Load the enrolled Proxmox API

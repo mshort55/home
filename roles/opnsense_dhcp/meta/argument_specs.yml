@@ -14,7 +14,10 @@ argument_specs:
             - plan
             - configure
             - verify
-            description: Select read-only planning, configuration or read-only verification.
+            description: >-
+              Select read-only planning, configuration or read-only verification.
+              Nested task check_mode does not change global ansible_check_mode;
+              callers requiring a plan must select the plan action explicitly.
       home_dhcp:
         type: dict
         required: true

@@ -45,6 +45,7 @@
       body_format: json
       body:
         ImportBuffer: "{{ network_profile }}"
+        # Retain the IDRAC-only power semantics explained in idrac_boot/tasks/boot.yml.
         ShareParameters:
           Target: IDRAC
       status_code: 202

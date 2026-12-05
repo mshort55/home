@@ -1,4 +1,6 @@
 ---
+# Invoke the explicit read-only vendor plan even inside Ansible check mode;
+# raw-module simulation cannot discover activation blockers or model changes.
 - name: Preview the native vendor model and read-only activation prerequisites
   ansible.builtin.raw: "{{ dhcp_prefix }} plan {{ dhcp_payload | to_json | b64encode | quote }}"
   register: dhcp_preview
