@@ -1,0 +1,9 @@
+---
+- name: Create and install the owned Windows 11 VM
+  hosts: proxmox_hosts
+  gather_facts: false
+  become: false
+  serial: 1
+  roles:
+    - role: windows_vm
+      windows_vm_options: {task_action: create}

@@ -1,0 +1,9 @@
+---
+- name: Verify the owned Windows 11 VM and local account
+  hosts: proxmox_hosts
+  gather_facts: false
+  become: false
+  serial: 1
+  roles:
+    - role: windows_vm
+      windows_vm_options: {task_action: verify}

@@ -1,0 +1,3 @@
+---
+windows_media_directory: '{{ inventory_dir }}/.cache/windows/{{ windows_vm.name }}'
+windows_vm_transfer_ssh_args: '-o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=15 -o ServerAliveCountMax=3'

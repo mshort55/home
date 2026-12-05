@@ -112,6 +112,28 @@ all:
           # SSH workflows rebuild .cache/ssh/known_hosts and controller trust automatically.
           ansible_host: 10.77.10.10
           proxmox_idrac_host: idrac01
+          # Windows 11 Pro, English x64, local administrator.
+          windows_vm:
+            vmid: 201
+            name: win11
+            username: labadmin
+            cores: 4
+            memory_mib: 8192
+            disk_gib: 100
+            storage: local-lvm
+            iso_storage: local
+            bridge: vmbr1
+            vlan: 30
+            mac: '02:77:00:00:c9:00'
+            address: 10.77.30.20/24
+            gateway: 10.77.30.254
+            dns: 10.77.30.254
+          windows_install_media:
+            windows_iso: '{{ inventory_dir }}/.cache/iso/windows-11-x64.iso'
+            windows_sha256: '<independently verified lowercase Windows ISO SHA-256>'
+            virtio_iso: '{{ inventory_dir }}/.cache/iso/virtio-win.iso'
+            virtio_sha256: '<independently verified lowercase VirtIO ISO SHA-256>'
+            image_name: Windows 11 Pro
           unifi_vm_allocation:
             vmid: 110
             name: unifi01

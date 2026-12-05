@@ -1,0 +1,8 @@
+---
+- name: Validate the explicit Windows workflow inputs
+  ansible.builtin.validate_argument_spec:
+    argument_spec: "{{ (lookup('ansible.builtin.file', role_path ~ '/meta/argument_specs.yml') | from_yaml).argument_specs.main.options }}"
+  tags: [always]
+- name: Dispatch the requested Windows operation
+  ansible.builtin.include_tasks: '{{ windows_vm_options.task_action }}.yml'
+  tags: [always]

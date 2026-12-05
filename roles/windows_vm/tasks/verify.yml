@@ -1,0 +1,14 @@
+---
+- name: Inspect Windows ownership
+  ansible.builtin.include_tasks: _read.yml
+- name: Verify running Windows and its local administrator through the guest agent
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/../../scripts/provision-windows-vm.py') }}"
+      - verify
+      - '{{ inventory_hostname }}'
+    stdin: "{{ {'manifest': windows_manifest, 'verify_script': lookup('ansible.builtin.file', role_path ~ '/files/Verify.ps1')} | to_json }}"
+  check_mode: false
+  changed_when: false

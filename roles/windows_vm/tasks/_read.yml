@@ -1,0 +1,45 @@
+---
+- name: Prepare independently verified SSH trust for Proxmox
+  ansible.builtin.include_role:
+    name: ssh_trust
+    public: false
+  vars:
+    ssh_trust_options: {task_action: prepare}
+  when: ssh_host_public_key is defined
+- name: Inspect the private Windows media manifest
+  ansible.builtin.stat:
+    path: '{{ windows_media_directory }}/manifest.json'
+    follow: false
+  delegate_to: localhost
+  register: windows_manifest_stat
+- name: Require a protected regular manifest
+  ansible.builtin.assert:
+    that:
+      - windows_manifest_stat.stat.isreg | default(false)
+      - not windows_manifest_stat.stat.islnk | default(false)
+      - windows_manifest_stat.stat.mode == '0600'
+    fail_msg: Run prepare-windows-vm.yml first.
+- name: Load the prepared allocation without credentials
+  ansible.builtin.set_fact:
+    windows_manifest: "{{ lookup('ansible.builtin.file', windows_media_directory ~ '/manifest.json') | from_json }}"
+  no_log: true
+- name: Require the exact prepared allocation
+  ansible.builtin.assert:
+    that:
+      - windows_manifest.allocation == windows_vm
+    fail_msg: Prepared Windows media belongs to a different allocation; no VM changes were requested.
+- name: Inspect ownership and resources without modifying the VM
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/../../scripts/provision-windows-vm.py') }}"
+      - plan
+      - '{{ inventory_hostname }}'
+    stdin: "{{ {'manifest': windows_manifest, 'verify_script': lookup('ansible.builtin.file', role_path ~ '/files/Verify.ps1')} | to_json }}"
+  check_mode: false
+  changed_when: false
+  register: windows_inspection
+- name: Select guarded Windows state
+  ansible.builtin.set_fact:
+    windows_current: '{{ windows_inspection.stdout | from_json }}'

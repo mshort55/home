@@ -1,0 +1,55 @@
+---
+- name: Inspect Windows ownership before staging or VM writes
+  ansible.builtin.include_tasks: _read.yml
+- name: Report the bounded Windows creation plan
+  ansible.builtin.debug:
+    msg: '{{ windows_current }}'
+- name: End creation preview or an already completed allocation
+  ansible.builtin.meta: end_role
+  when: ansible_check_mode or windows_current.phase == 'complete'
+- name: Inspect the private prepared installer
+  ansible.builtin.stat:
+    path: '{{ windows_media_directory }}/install.iso'
+    follow: false
+    checksum_algorithm: sha256
+  delegate_to: localhost
+  register: windows_iso_stat
+- name: Require the exact prepared installer bytes
+  ansible.builtin.assert:
+    that:
+      - windows_iso_stat.stat.isreg | default(false)
+      - not windows_iso_stat.stat.islnk | default(false)
+      - windows_iso_stat.stat.mode == '0600'
+      - windows_iso_stat.stat.checksum == windows_manifest.iso_sha256
+- name: Resolve the existing Proxmox ISO storage path
+  ansible.builtin.command:
+    argv: [pvesm, path, '{{ windows_current.volume }}']
+  changed_when: false
+  register: windows_iso_path
+- name: Stage the private installer on existing ISO storage
+  ansible.builtin.copy:
+    src: '{{ windows_media_directory }}/install.iso'
+    dest: '{{ windows_iso_path.stdout | trim }}'
+    mode: '0600'
+    follow: false
+  vars:
+    # A large SFTP transfer can stall an existing multiplexed controller session.
+    ansible_ssh_args: '{{ windows_vm_transfer_ssh_args }}'
+  no_log: true
+  diff: false
+- name: Create or resume the owned Windows installation and verify the local account
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/../../scripts/provision-windows-vm.py') }}"
+      - create
+      - '{{ inventory_hostname }}'
+    stdin: "{{ {'manifest': windows_manifest, 'verify_script': lookup('ansible.builtin.file', role_path ~ '/files/Verify.ps1')} | to_json }}"
+  register: windows_creation
+  changed_when: (windows_creation.rc | default(1)) == 0 and (windows_creation.stdout | from_json).changed
+  async: 4200
+  poll: 20
+- name: Report Windows readiness
+  ansible.builtin.debug:
+    msg: 'Windows 11 Pro is installed with local account {{ windows_vm.username }} at {{ windows_vm.address }}. Use the Proxmox console to sign in.'

@@ -1,0 +1,21 @@
+---
+- name: Prepare the private unattended Windows installer on the controller
+  ansible.builtin.command:
+    argv:
+      - '{{ ansible_playbook_python }}'
+      - '{{ role_path }}/../../scripts/prepare-windows-media.py'
+      - "{{ 'plan' if ansible_check_mode else 'apply' }}"
+      - '{{ windows_media_directory }}'
+      - '{{ role_path }}/files'
+    stdin: "{{ {'vm': windows_vm, 'media': windows_install_media, 'password': vault_devices[windows_vm.name].local_password} | to_json }}"
+  delegate_to: localhost
+  vars:
+    ansible_python_interpreter: '{{ ansible_playbook_python }}'
+  check_mode: false
+  no_log: true
+  diff: false
+  register: windows_media_build
+  changed_when: (windows_media_build.stdout | from_json).changed
+- name: Report private installer preparation
+  ansible.builtin.debug:
+    msg: 'Windows media validated; check mode previews missing builds. Credentials and generated media remain private.'

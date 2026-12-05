@@ -1,0 +1,109 @@
+---
+argument_specs:
+  main:
+    short_description: Prepare, create and verify an owned Windows 11 Pro VM with a local account.
+    options:
+      windows_vm_options:
+        type: dict
+        required: true
+        description: Explicit Windows workflow selection.
+        options:
+          task_action:
+            type: str
+            required: true
+            choices: [prepare, create, verify]
+            description: Matching public task file.
+      windows_vm:
+        type: dict
+        required: true
+        description: Stable VM allocation; validated before media creation and matched to its manifest.
+        options:
+          vmid:
+            type: int
+            required: true
+            description: Unused VM ID of at least 201.
+          name:
+            type: str
+            required: true
+            description: Windows hostname, up to 15 characters.
+          username:
+            type: str
+            required: true
+            description: Named local administrator; no Microsoft account.
+          cores:
+            type: int
+            required: true
+            description: At least two virtual CPU cores.
+          memory_mib:
+            type: int
+            required: true
+            description: At least 4096 MiB RAM.
+          disk_gib:
+            type: int
+            required: true
+            description: At least 64 GiB system disk.
+          storage:
+            type: str
+            required: true
+            description: Existing Proxmox disk storage.
+          iso_storage:
+            type: str
+            required: true
+            description: Existing Proxmox ISO storage.
+          bridge:
+            type: str
+            required: true
+            description: Existing VLAN-aware guest bridge.
+          vlan:
+            type: int
+            required: true
+            description: Guest VLAN; does not change upstream network policy.
+          mac:
+            type: str
+            required: true
+            description: Unique stable locally administered MAC.
+          address:
+            type: str
+            required: true
+            description: Unused static IPv4 address with prefix.
+          gateway:
+            type: str
+            required: true
+            description: Guest IPv4 gateway.
+          dns:
+            type: str
+            required: true
+            description: Guest IPv4 DNS server.
+      windows_media_directory:
+        type: path
+        default: '{{ inventory_dir }}/.cache/windows/{{ windows_vm.name }}'
+        description: Private controller installer and manifest directory.
+      windows_vm_transfer_ssh_args:
+        type: str
+        default: '-o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=15 -o ServerAliveCountMax=3'
+        description: SSH transport arguments for the large installer copy; independent session with keepalives.
+      windows_install_media:
+        type: dict
+        description: Required for prepare; independently verified official English x64 Windows and VirtIO ISOs.
+        options:
+          windows_iso:
+            type: path
+            required: true
+            description: Controller path to Microsoft Windows 11 ISO.
+          windows_sha256:
+            type: str
+            required: true
+            description: Independently verified Windows ISO SHA-256.
+          virtio_iso:
+            type: path
+            required: true
+            description: Controller path to a signed VirtIO Windows driver ISO.
+          virtio_sha256:
+            type: str
+            required: true
+            description: Independently verified VirtIO ISO SHA-256.
+          image_name:
+            type: str
+            required: true
+            choices: [Windows 11 Pro]
+            description: Exact English install image name.
