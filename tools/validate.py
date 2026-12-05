@@ -72,18 +72,12 @@ def validation_environment(directory: Path) -> dict[str, str]:
     return env
 
 
-def ansible_checks(env: dict[str, str], directory: Path, targets: list[Path] | None = None) -> None:
+def ansible_checks(env: dict[str, str], directory: Path) -> None:
     # Lint every task file, including dynamic actions. Additionally import all
     # task files in their own role context so end_role and relative includes stay
     # valid while Ansible resolves their real modules without executing anything.
-    if targets == []:
-        print("No affected Ansible sources", flush=True)
-        return
-    command([binary("ansible-lint"), "--offline", *map(str, targets or [Path("playbooks"), Path("roles")])], env)
+    command([binary("ansible-lint"), "--offline", "playbooks", "roles"], env)
     tasks = sorted((ROOT / "roles").glob("*/tasks/*.yml"))
-    if targets is not None:
-        roles = {path.name for path in targets if path.parts[0] == "roles"}
-        tasks = [path for path in tasks if path.parents[1].name in roles]
     harness = [
         {
             "name": "Validate every role task without execution",
@@ -159,15 +153,14 @@ def main() -> int:
     parser.add_argument(
         "--commit",
         action="store_true",
-        help="Run fast tests without coverage and select Ansible checks from staged and supplied paths",
+        help="Run source checks and fast tests; defer Ansible, dependency verification and coverage to full validation",
     )
-    parser.add_argument("paths", nargs="*", help="Additional changed paths for --commit (supplied by pre-commit)")
     args = parser.parse_args()
     if args.commit and (args.checks or args.audit):
         parser.error("--commit cannot be combined with --checks or --audit")
-    if args.paths and not args.commit:
-        parser.error("paths require --commit")
     selected = args.checks or CHECKS
+    if args.commit:
+        selected = [check for check in selected if check not in {"ansible", "dependencies"}]
     errors = check_repository()
     if errors:
         print("\n".join(errors), file=sys.stderr)
@@ -186,13 +179,7 @@ def main() -> int:
                 paths = [str(path) for path in files if path.suffix in {".yml", ".yaml"}]
                 command([binary("yamllint"), "-s", ".ansible-lint", *paths], env)
             elif check == "ansible":
-                if args.commit:
-                    from commit_checks import ansible_targets, staged_paths
-
-                    targets = ansible_targets(ROOT, staged_paths(ROOT) | {Path(path) for path in args.paths})
-                    ansible_checks(env, directory, targets)
-                else:
-                    ansible_checks(env, directory)
+                ansible_checks(env, directory)
             elif check == "shell":
                 command(["sh", "-n", "scripts/opnsense-install.sh"], env)
                 command(["bash", "-n", "tools/install-php.sh"], env)

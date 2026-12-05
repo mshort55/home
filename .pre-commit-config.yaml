@@ -3,8 +3,8 @@ repos:
   - repo: local
     hooks:
       - id: home-validation
-        name: Fast offline validation and affected Ansible checks
-        entry: ./just validate --commit --
+        name: Fast offline source checks and tests
+        entry: ./just validate --commit
         language: system
-        require_serial: true
+        pass_filenames: false
         always_run: true

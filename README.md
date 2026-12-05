@@ -17,4 +17,4 @@ Read [AGENTS.md](AGENTS.md) for agent guidance, [CODING_STANDARDS.md](CODING_STA
 
 For initial trust, physical installation, native-client checks or recovery, read [manual operations](docs/manual-operations.md). The [isolated DHCP packet test](tests/integration/README.md) has a separate container recipe.
 
-The [pre-commit hook](.pre-commit-config.yaml) runs fast checks and affected Ansible checks. Run `./just validate` for full offline validation, including local Ansible integration tests and coverage gates, as [CI](.github/workflows/validation.yml) does. For retained validation evidence, use the [verification skill](.agent/skills/verify-home-validation/SKILL.md).
+The [pre-commit hook](.pre-commit-config.yaml) runs fast source checks and tests. Run `./just validate` for full offline validation, including Ansible checks, dependency verification, local Ansible integration tests and coverage gates, as [CI](.github/workflows/validation.yml) does. For retained validation evidence, use the [verification skill](.agent/skills/verify-home-validation/SKILL.md).
