@@ -34,7 +34,7 @@ def settings(tmp_path):
             "virtio_sha256": "b" * 64,
             "image_name": "Windows 11 Pro",
         },
-        "password": "Synthetic<&>Only123!",
+        "password": "Synthetic<&>Only123!", # notsecret
     }
 
 
